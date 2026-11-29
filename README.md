@@ -44,13 +44,13 @@ New Netlify accounts get 300 credits a month on the free plan. A production depl
 
 ## Paid product (leave-planner bundle)
 
-The bundle is built locally and uploaded to Gumroad. It is not part of the website: `product/out/` is in `.gitignore`.
+One Gumroad product with three versions (Austria, Germany, Switzerland), each with its own ZIP. Their share links go in `config.json` → `product.links.at|de|ch`; each country page then sends visitors to the right pack. The files are built locally and are not part of the website: `product/out/` is in `.gitignore`.
 
 ```
 node product/export-data.js     # data for all regions
 python3 product/make_pdfs.py    # 154 PDFs (A4 landscape), product/out/pdf/
-python3 product/make_xlsx.py    # 4 Excel workbooks (de/en/fr/it), product/out/excel/
-python3 product/package.py      # product/out/Mehrfrei-Urlaubsplaner-<year>.zip + preview images
+python3 product/make_xlsx.py    # Excel planner per country and language, product/out/excel/<cc>/
+python3 product/package.py      # product/out/Mehrfrei-Urlaubsplaner-<year>-<Land>.zip (3 packs) + preview images
 ```
 
 The preview images on the product page come from `assets/product/`. Copy them over from `product/out/previews/` after a new build.

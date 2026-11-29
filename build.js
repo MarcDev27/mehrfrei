@@ -318,14 +318,14 @@ function appLd(lang, name, p) {
 }
 
 function ctaBlock(lang, cc, regionName, noSchool) {
-  if (lang === 'fr') return `<div class="wrap"><aside class="cta"><div><h2>Planifiez ${Y} sur papier ou dans Excel</h2><p>Un calendrier annuel à imprimer avec tous les jours fériés${regionName ? ' du canton de ' + esc(regionName) : ''}, et un tableur qui compte vos jours de vacances restants et montre les chevauchements dans l’équipe ou entre les deux parents.</p></div><a class="btn" href="${productUrl(lang)}">Voir le planificateur</a></aside></div>`;
-  if (lang === 'it') return `<div class="wrap"><aside class="cta"><div><h2>Pianifica il ${Y} su carta o in Excel</h2><p>Un calendario annuale da stampare con tutti i giorni festivi${regionName ? ' del Cantone ' + esc(regionName) : ''}, più un foglio di calcolo che conta le ferie residue e mostra le sovrapposizioni nel team o tra i due genitori.</p></div><a class="btn" href="${productUrl(lang)}">Scopri il pianificatore</a></aside></div>`;
+  if (lang === 'fr') return `<div class="wrap"><aside class="cta"><div><h2>Planifiez ${Y} sur papier ou dans Excel</h2><p>Un calendrier annuel à imprimer avec tous les jours fériés${regionName ? ' du canton de ' + esc(regionName) : ''}, et un tableur qui compte vos jours de vacances restants et montre les chevauchements dans l’équipe ou entre les deux parents.</p></div><a class="btn" href="${productUrl(lang)}#ch">Voir le planificateur</a></aside></div>`;
+  if (lang === 'it') return `<div class="wrap"><aside class="cta"><div><h2>Pianifica il ${Y} su carta o in Excel</h2><p>Un calendario annuale da stampare con tutti i giorni festivi${regionName ? ' del Cantone ' + esc(regionName) : ''}, più un foglio di calcolo che conta le ferie residue e mostra le sovrapposizioni nel team o tra i due genitori.</p></div><a class="btn" href="${productUrl(lang)}#ch">Scopri il pianificatore</a></aside></div>`;
   const T = lang === 'en';
   const h = T ? `Plan ${Y} on paper or in Excel` : `${Y} auf Papier oder in Excel planen`;
   const t = T
     ? `A printable year planner with every holiday${noSchool ? '' : ' and school break'}${regionName ? ' for ' + esc(regionName) : ''}, plus a spreadsheet that counts your remaining leave and shows clashes between team members or both parents.`
     : `Jahresplaner zum Ausdrucken mit allen Feiertagen${noSchool ? '' : ' und Schulferien'}${regionName ? ' für ' + esc(regionName) : ''}, dazu eine Excel-Tabelle, die deinen Resturlaub zählt und Überschneidungen im Team oder zwischen beiden Elternteilen zeigt.`;
-  return `<div class="wrap"><aside class="cta"><div><h2>${h}</h2><p>${t}</p></div><a class="btn" href="${productUrl(lang)}">${T ? 'See the planner' : 'Zum Urlaubsplaner'}</a></aside></div>`;
+  return `<div class="wrap"><aside class="cta"><div><h2>${h}</h2><p>${t}</p></div><a class="btn" href="${productUrl(lang)}${cc ? '#' + cc : ''}">${T ? 'See the planner' : 'Zum Urlaubsplaner'}</a></aside></div>`;
 }
 
 function regionLinks(cc, lang, currentCode) {
@@ -516,42 +516,55 @@ function homePage(lang, allStats) {
   write(p, page({ lang, cc: null, title, desc, path: p, alt, h1, body: { lede, main }, jsonld: [site, faqLd(faq), appLd(lang, T ? `Leave planner ${Y}` : `Urlaubsplaner ${Y}`, p)], data: pl.data }));
 }
 
-// ---------- product page ----------
+// ---------- product page: one pack per country (Gumroad versions) ----------
+const PACKS = {
+  at: { de: ['Österreich', 'Alle 9 Bundesländer · PDFs auf Deutsch und Englisch · Excel-Planer'], en: ['Austria', 'All 9 states · PDFs in German and English · Excel planner'] },
+  de: { de: ['Deutschland', 'Alle 16 Bundesländer · PDFs auf Deutsch und Englisch · Excel-Planer'], en: ['Germany', 'All 16 states · PDFs in German and English · Excel planner'] },
+  ch: { de: ['Schweiz', 'Alle 26 Kantone · PDFs auf Deutsch, Französisch, Italienisch und Englisch · Excel-Planer'], en: ['Switzerland', 'All 26 cantons · PDFs in German, French, Italian and English · Excel planner'],
+        fr: ['Suisse', 'Les 26 cantons · PDF en français, allemand, italien et anglais · planificateur Excel'], it: ['Svizzera', 'Tutti i 26 cantoni · PDF in italiano, tedesco, francese e inglese · pianificatore Excel'] }
+};
+const BUY = {
+  de: { buy: 'Kaufen und herunterladen', soon: 'Bald erhältlich', note: 'Sichere Bezahlung über Gumroad. Inkl. MwSt.', once: 'Einmalzahlung, sofortiger Download, Update fürs Folgejahr inklusive.' },
+  en: { buy: 'Buy and download', soon: 'Available soon', note: 'Secure checkout via Gumroad. VAT included.', once: 'One-off payment, instant download, free update for next year.' },
+  fr: { buy: 'Acheter et télécharger', soon: 'Bientôt disponible', note: 'Paiement sécurisé via Gumroad. TVA incluse.', once: 'Paiement unique, téléchargement immédiat, mise à jour pour l’année suivante incluse.' },
+  it: { buy: 'Acquista e scarica', soon: 'Presto disponibile', note: 'Pagamento sicuro tramite Gumroad. IVA inclusa.', once: 'Pagamento unico, download immediato, aggiornamento per l’anno successivo incluso.' }
+};
+function packCards(lang) {
+  const B = BUY[lang];
+  const ccs = cfg.countries.filter(cc => PACKS[cc] && PACKS[cc][lang]);
+  return `<div class="packs">` + ccs.map(cc => {
+    const [name, contents] = PACKS[cc][lang], link = (cfg.product.links || {})[cc];
+    const btn = link ? `<a class="btn" href="${esc(link)}" rel="noopener">${B.buy}</a><p class="source">${B.note}</p>` : `<button class="btn" type="button" disabled>${B.soon}</button>`;
+    return `<section class="buybox pack" id="${cc}"><h2>${esc(name)}</h2><p class="pack-contents">${esc(contents)}</p><p class="price">${esc(cfg.product.price[lang])}</p>${btn}</section>`;
+  }).join('') + `</div><p class="source">${B.once}</p>`;
+}
+
 function productPage(lang) {
   const T = lang === 'en';
   const p = productUrl(lang);
   const alt = alternates(null, productUrl);
   if (lang === 'fr' || lang === 'it') return productPageRo(lang, alt);
-  const buy = cfg.product.url
-    ? `<a class="btn" href="${esc(cfg.product.url)}" rel="noopener">${T ? 'Buy and download' : 'Kaufen und herunterladen'}</a><p class="source">${T ? 'Secure checkout via Gumroad. VAT included.' : 'Sichere Bezahlung über Gumroad. Inkl. MwSt.'}</p>`
-    : `<button class="btn" type="button" disabled>${T ? 'Available soon' : 'Bald erhältlich'}</button>`;
-  const title = T ? `Leave planner ${Y}: printable PDF and Excel template` : `Urlaubsplaner ${Y} zum Ausdrucken (PDF) und als Excel-Vorlage`;
-  const desc = T ? `Year planner ${Y} with all holidays and school breaks for your state, plus an Excel sheet for leave balance, team and family planning.` : `Jahresplaner ${Y} mit allen Feiertagen und Schulferien deines Bundeslands, dazu eine Excel-Vorlage für Resturlaub, Team- und Familienplanung.`;
-  const main = `<div class="wrap product">
-    <div class="prose">
-      <p>${T ? 'The free planner on this site tells you which days to take. This pack is for keeping track over the year:' : 'Der kostenlose Planer auf dieser Seite sagt dir, welche Tage du nehmen solltest. Dieses Paket hilft dir, das ganze Jahr den Überblick zu behalten:'}</p>
+  const title = T ? `Leave planner ${Y}: printable PDF and Excel template for Austria, Germany, Switzerland` : `Urlaubsplaner ${Y} zum Ausdrucken (PDF) und als Excel-Vorlage`;
+  const desc = T ? `Year planner ${Y} with all holidays and school breaks for every state or canton in your country, plus an Excel sheet for leave balance, team and family planning.` : `Jahresplaner ${Y} mit allen Feiertagen und Schulferien für jedes Bundesland bzw. jeden Kanton deines Landes, dazu eine Excel-Vorlage für Resturlaub, Team- und Familienplanung.`;
+  const main = `<div class="wrap">
+    <div class="prose product-intro">
+      <p>${T ? 'The free planner on this site tells you which days to take. Each country pack helps you keep track over the year:' : 'Der kostenlose Planer auf dieser Seite sagt dir, welche Tage du nehmen solltest. Jedes Länderpaket hilft dir, das ganze Jahr den Überblick zu behalten:'}</p>
       <ul class="ticks">
         ${(T ? [
-          `Printable ${Y} year planners (PDF, A4 landscape) for all 9 Austrian and 16 German states and all 26 Swiss cantons, with public holidays, school holidays and bridge-day tips already marked`,
+          `Printable ${Y} year planners (PDF, A4 landscape) for every state or canton of your country, with public holidays, school holidays and bridge-day tips already marked`,
           'An Excel template that also works in Google Sheets: leave balance with allowance, days taken and days left',
           'A team view for up to 20 people that flags when too many are off at the same time',
-          'A family view that lines up both parents’ leave with the school holidays',
-          'In English, German, French and Italian'
+          'A family view that lines up both parents’ leave with the school holidays (Austria and Germany)'
         ] : [
-          `Jahresplaner ${Y} zum Ausdrucken (PDF, A4 quer) für alle 9 österreichischen und 16 deutschen Bundesländer sowie alle 26 Schweizer Kantone, mit Feiertagen, Schulferien und Brückentag-Tipps`,
+          `Jahresplaner ${Y} zum Ausdrucken (PDF, A4 quer) für jedes Bundesland bzw. jeden Kanton deines Landes, mit Feiertagen, Schulferien und Brückentag-Tipps`,
           'Excel-Vorlage, die auch in Google Tabellen funktioniert: Urlaubskonto mit Anspruch, genommenen und übrigen Tagen',
           'Teamansicht für bis zu 20 Personen, die zeigt, wann zu viele gleichzeitig frei haben',
-          'Familienansicht, die den Urlaub beider Elternteile mit den Schulferien abgleicht',
-          'Auf Deutsch, Englisch, Französisch und Italienisch'
+          'Familienansicht, die den Urlaub beider Elternteile mit den Schulferien abgleicht (Österreich und Deutschland)'
         ]).map(li => `<li>${esc(li)}</li>`).join('')}
       </ul>
-      <figure class="preview"><img src="/assets/product/planner-${lang}.jpg" width="1286" height="910" loading="lazy" alt="${T ? `Page 1 of the printable leave planner ${Y}` : `Seite 1 des Urlaubsplaners ${Y} zum Ausdrucken`}"></figure>
     </div>
-    <aside class="buybox">
-      <p class="price">${esc(cfg.product.price[lang])}</p>
-      <p>${T ? 'One-off payment, instant download, free update for next year.' : 'Einmalzahlung, sofortiger Download, Update fürs Folgejahr inklusive.'}</p>
-      ${buy}
-    </aside>
+    ${packCards(lang)}
+    <figure class="preview"><img src="/assets/product/planner-${lang}.jpg" width="1286" height="910" loading="lazy" alt="${T ? `Page 1 of the printable leave planner ${Y}` : `Seite 1 des Urlaubsplaners ${Y} zum Ausdrucken`}"></figure>
   </div>`;
   write(p, page({ lang, cc: null, title, desc, path: p, alt, h1: T ? `Leave planner ${Y} to print and to fill in` : `Urlaubsplaner ${Y} zum Ausdrucken und Ausfüllen`, body: { lede: '', main }, jsonld: [] }));
 }
@@ -560,14 +573,12 @@ function productPage(lang) {
 function legalPages() {
   const o = cfg.owner;
   const imp = `<div class="wrap prose">
-    <p><strong>Vorlage – vor Veröffentlichung mit deinen Daten ausfüllen und prüfen.</strong></p>
-    <h2>Angaben gemäß § 5 ECG und § 25 MedienG</h2>
-    <p>${esc(o.name)}<br>${esc(o.address)}<br>E-Mail: ${esc(o.email)}</p>
-    <p>Unternehmensgegenstand bzw. Blattlinie: ${esc(o.purpose)}</p>
+    <h2>Informationen gemäß § 5 E-Commerce-Gesetz und Offenlegung gemäß § 25 Mediengesetz</h2>
+    <p>${esc(o.name)}<br>${esc(o.address)}${o.email ? `<br>E-Mail: ${esc(o.email)}` : ''}</p>
+    <p>Blattlinie: ${esc(o.purpose)}</p>
     <p>Alle Angaben zu Feiertagen und Schulferien werden sorgfältig mit amtlichen Quellen abgeglichen, erfolgen aber ohne Gewähr.</p></div>`;
   const dsg = `<div class="wrap prose">
-    <p><strong>Vorlage – vor Veröffentlichung prüfen und an deine tatsächlich genutzten Dienste anpassen.</strong></p>
-    <h2>Verantwortlicher</h2><p>${esc(o.name)}, ${esc(o.address)}, ${esc(o.email)}</p>
+    <h2>Verantwortlicher</h2><p>${esc(o.name)}, ${esc(o.address)}${o.email ? `, ${esc(o.email)}` : ''}</p>
     <h2>Hosting und Server-Logfiles</h2><p>Beim Aufruf der Website verarbeitet der Hosting-Anbieter technisch notwendige Daten (IP-Adresse, Zeitpunkt, aufgerufene Seite, Browser) zur sicheren Auslieferung der Seite (Art. 6 Abs. 1 lit. f DSGVO).</p>
     <h2>Urlaubsplaner</h2><p>Der Planer rechnet ausschließlich in deinem Browser. Deine Eingaben werden nicht an uns übertragen und nicht gespeichert. Es werden dafür keine Cookies gesetzt.</p>
     <h2>Werbung (Google AdSense)</h2><p>Sofern aktiviert: Diese Website nutzt Google AdSense der Google Ireland Limited. Cookies und ähnliche Technologien für personalisierte Werbung werden nur nach deiner Einwilligung über das Einwilligungsbanner gesetzt (Art. 6 Abs. 1 lit. a DSGVO). Du kannst die Einwilligung jederzeit widerrufen.</p>
@@ -619,7 +630,7 @@ const RO = {
     productDesc: `Calendrier annuel ${Y} avec tous les jours fériés de votre canton, et un modèle Excel pour le solde de vacances, l’équipe et la famille.`,
     productH1: `Planificateur de congés ${Y} à imprimer et à remplir`,
     productIntro: 'Le planificateur gratuit de ce site vous dit quels jours prendre. Ce pack vous aide à garder une vue d’ensemble toute l’année :',
-    productList: [`Calendriers annuels ${Y} à imprimer (PDF, A4 paysage) pour les 26 cantons suisses, avec jours fériés et ponts conseillés, ainsi que pour l’Autriche et l’Allemagne`, 'Modèle Excel, compatible Google Sheets : solde de vacances avec droit, jours pris et jours restants', 'Vue d’équipe pour 20 personnes qui signale quand trop de personnes sont absentes en même temps', 'Vue famille qui coordonne les vacances des deux parents', 'En français, allemand, italien et anglais'],
+    productList: [`Calendriers annuels ${Y} à imprimer (PDF, A4 paysage) pour chacun des 26 cantons suisses, avec jours fériés et ponts conseillés`, 'Modèle Excel, compatible Google Sheets : solde de vacances avec droit, jours pris et jours restants', 'Vue d’équipe pour 20 personnes qui signale quand trop de personnes sont absentes en même temps', 'Vue famille pour coordonner les vacances des deux parents'],
     productNote: 'Paiement unique, téléchargement immédiat, mise à jour pour l’année suivante incluse.',
     buy: 'Acheter et télécharger', soon: 'Bientôt disponible',
     imprintTitle: 'Mentions légales', imprintBody: 'Les mentions légales juridiquement contraignantes sont disponibles en allemand :',
@@ -662,7 +673,7 @@ const RO = {
     productDesc: `Calendario annuale ${Y} con tutti i giorni festivi del tuo cantone, più un modello Excel per il saldo ferie, il team e la famiglia.`,
     productH1: `Pianificatore ferie ${Y} da stampare e compilare`,
     productIntro: 'Il pianificatore gratuito di questo sito ti dice quali giorni prendere. Questo pacchetto ti aiuta a tenere tutto sotto controllo durante l’anno:',
-    productList: [`Calendari annuali ${Y} da stampare (PDF, A4 orizzontale) per i 26 cantoni svizzeri, con festività e ponti consigliati, oltre che per Austria e Germania`, 'Modello Excel, compatibile con Google Sheets: saldo ferie con giorni spettanti, presi e residui', 'Vista team per 20 persone che segnala quando troppe persone sono assenti contemporaneamente', 'Vista famiglia che coordina le ferie dei due genitori', 'In italiano, tedesco, francese e inglese'],
+    productList: [`Calendari annuali ${Y} da stampare (PDF, A4 orizzontale) per ciascuno dei 26 cantoni svizzeri, con festività e ponti consigliati`, 'Modello Excel, compatibile con Google Sheets: saldo ferie con giorni spettanti, presi e residui', 'Vista team per 20 persone che segnala quando troppe persone sono assenti contemporaneamente', 'Vista famiglia per coordinare le ferie dei due genitori'],
     productNote: 'Pagamento unico, download immediato, aggiornamento per l’anno successivo incluso.',
     buy: 'Acquista e scarica', soon: 'Presto disponibile',
     imprintTitle: 'Note legali', imprintBody: 'Le note legali giuridicamente vincolanti sono disponibili in tedesco:',
@@ -770,11 +781,10 @@ function homePageRo(lang, alt) {
 
 function productPageRo(lang, alt) {
   const X = RO[lang], p = productUrl(lang);
-  const buy = cfg.product.url ? `<a class="btn" href="${esc(cfg.product.url)}" rel="noopener">${X.buy}</a><p class="source">${lang === 'fr' ? 'Paiement sécurisé via Gumroad. TVA incluse.' : 'Pagamento sicuro tramite Gumroad. IVA inclusa.'}</p>` : `<button class="btn" type="button" disabled>${X.soon}</button>`;
-  const main = `<div class="wrap product">
-    <div class="prose"><p>${X.productIntro}</p><ul class="ticks">${X.productList.map(li => `<li>${esc(li)}</li>`).join('')}</ul>
-      <figure class="preview"><img src="/assets/product/planner-${lang}.jpg" width="1286" height="910" loading="lazy" alt="${esc(X.productH1)}"></figure></div>
-    <aside class="buybox"><p class="price">${esc(cfg.product.price[lang])}</p><p>${X.productNote}</p>${buy}</aside>
+  const main = `<div class="wrap">
+    <div class="prose product-intro"><p>${X.productIntro}</p><ul class="ticks">${X.productList.map(li => `<li>${esc(li)}</li>`).join('')}</ul></div>
+    ${packCards(lang)}
+    <figure class="preview"><img src="/assets/product/planner-${lang}.jpg" width="1286" height="910" loading="lazy" alt="${esc(X.productH1)}"></figure>
   </div>`;
   write(p, page({ lang, cc: 'ch', title: X.productTitle, desc: X.productDesc, path: p, alt, h1: X.productH1, body: { lede: '', main }, jsonld: [] }));
 }

@@ -16,19 +16,23 @@
   "adsenseClient": "",
   "showAdPlaceholders": false,
   "product": {
-    "url": "",
     "price": {
       "de": "7 €",
       "en": "€7",
       "fr": "7 €",
       "it": "7 €"
+    },
+    "links": {
+      "at": "",
+      "de": "",
+      "ch": ""
     }
   },
   "owner": {
-    "name": "[Vor- und Nachname]",
-    "address": "[Straße Hausnummer, PLZ Ort, Österreich]",
-    "email": "[kontakt@deine-domain.at]",
-    "purpose": "[Informationsangebot zu Feiertagen, Fenstertagen und Urlaubsplanung]"
+    "name": "SortwellStudios",
+    "address": "Wien, Österreich",
+    "email": "",
+    "purpose": "Informationen zu Feiertagen, Brücken- und Fenstertagen und Schulferien in Österreich, Deutschland und der Schweiz sowie ein kostenloser Urlaubsplaner."
   },
   "languages": {
     "at": [

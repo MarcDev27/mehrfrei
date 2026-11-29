@@ -181,7 +181,13 @@ footer a { color: var(--ink-2); }
 .price { font-size: 2.6rem; font-weight: 900; letter-spacing: -0.03em; margin: 0 0 .25rem; }
 .ticks { padding-left: 1.2rem; }
 .ticks li { margin-bottom: .4rem; }
-.preview { margin: 1.5rem 0 0; }
+.preview { margin: 2rem 0 0; max-width: 52rem; }
+.product-intro { max-width: var(--measure); }
+.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.pack h2 { font-size: 1.3rem; margin: 0 0 .35rem; }
+.pack .pack-contents { color: var(--ink-2); font-size: .93rem; margin: 0 0 .75rem; min-height: 2.8em; }
+.pack .price { font-size: 2rem; }
+.pack:target { outline: 3px solid var(--hol); outline-offset: 2px; }
 .preview img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: 0 1px 0 var(--line); background: #fff; }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -92,7 +92,9 @@ MONTHS = {
     'fr': ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'],
     'it': ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'],
 }
-DEFAULT_REGION = {'de': 'at-W', 'en': 'at-W', 'fr': 'ch-GE', 'it': 'ch-TI'}
+DEFAULT_REGION = {'at': {'de': 'W', 'en': 'W'}, 'de': {'de': 'NW', 'en': 'NW'}, 'ch': {'de': 'ZH', 'en': 'ZH', 'fr': 'GE', 'it': 'TI'}}
+COUNTRY_FILE = {'at': {'de': 'Oesterreich', 'en': 'Austria'}, 'de': {'de': 'Deutschland', 'en': 'Germany'},
+                'ch': {'de': 'Schweiz', 'en': 'Switzerland', 'fr': 'Suisse', 'it': 'Svizzera'}}
 
 def serial(s):
     return (dt.date.fromisoformat(s) - dt.date(1899, 12, 30)).days
@@ -109,8 +111,13 @@ def style(ws, rng, **kw):
             for k, v in kw.items():
                 setattr(c, k, v)
 
-def build(lang):
-    t = TX[lang]
+def build(lang, only_cc):
+    t = dict(TX[lang])
+    if lang == 'de' and only_cc == 'ch':
+        sw = lambda v: v.replace('Urlaubstag', 'Ferientag').replace('Urlaubsanspruch', 'Ferienanspruch').replace('Resturlaub', 'Restferien').replace('Urlaubsplaner', 'Ferienplaner').replace('Urlaub', 'Ferien').replace('Bundesland bzw. deinen Kanton', 'Kanton').replace('ß', 'ss') if isinstance(v, str) else v
+        t = {k: (sw(v) if isinstance(v, str) else [sw(x) for x in v] if isinstance(v, list) else v) for k, v in t.items()}
+        t['full'] = 'F'; t['steps'] = [x.replace('U (ganzer Ferientag)', 'F (ganzer Ferientag)') for x in t['steps']]
+        t['lgLeave'] = 'Ferien (F / H)'
     S_START, S_CAL, S_TEAM, S_FAM, S_DATA = t['sheets']
     wb = Workbook()
     ws0 = wb.active; ws0.title = S_START
@@ -124,12 +131,13 @@ def build(lang):
     default_name = None
     for country in DATA['countries']:
         cc = country['code']
+        if cc != only_cc: continue
         cname = country['name'].get(lang) or COUNTRY_FALLBACK.get(lang, {}).get(cc) or country['name']['en']
         for r in country['regions']:
             code = f'{cc}-{r["code"]}'.upper()
             disp = f'{cname} – {name_in(r["name"], lang)}'
             data[f'K{rr}'] = code; data[f'L{rr}'] = disp; rr += 1
-            if f'{cc}-{r["code"]}' == DEFAULT_REGION[lang]: default_name = disp
+            if r['code'] == DEFAULT_REGION[cc][lang]: default_name = disp
             for h in r['holidays']:
                 if not h['on']: continue
                 data[f'A{hr}'] = f'{code}|{serial(h["date"])}'; data[f'B{hr}'] = code
@@ -305,7 +313,7 @@ def build(lang):
     fam.conditional_formatting.add(f'F10:{LASTC}10', FormulaRule(formula=['F10<>""'], fill=fill(SCH)))
     fam.conditional_formatting.add(f'F11:{LASTC}11', FormulaRule(formula=['F11="!"'], fill=fill(RED)))
     fam['A13'] = t['openCount']; fam['C13'] = f'=COUNTIF(F11:{LASTC}11,"!")'; fam['C13'].font = Font(name=FONT, bold=True)
-    fam['A14'] = t['noSchool']; fam['A14'].font = Font(name=FONT, size=8, italic=True, color='4A5A72')
+    fam['A14'] = t['noSchool'] if only_cc == 'ch' else ''; fam['A14'].font = Font(name=FONT, size=8, italic=True, color='4A5A72')
     for c in ('A10', 'A11', 'A13'): fam[c].font = Font(name=FONT, bold=True)
     fam.column_dimensions['A'].width = 34
     for col in 'BC': fam.column_dimensions[col].width = 9
@@ -315,10 +323,13 @@ def build(lang):
     for ws in (ws0, cal, team, fam, data):
         ws.sheet_view.showGridLines = ws is data
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, f'{t["file"]}-{Y}.xlsx')
+    base = 'Ferienplaner' if (lang == 'de' and only_cc == 'ch') else t['file']
+    path = os.path.join(OUT, only_cc, f'{base}-{Y}-{COUNTRY_FILE[only_cc][lang]}.xlsx')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     wb.save(path)
     return path
 
 if __name__ == '__main__':
-    for lang in ('de', 'en', 'fr', 'it'):
-        print(build(lang))
+    for country in DATA['countries']:
+        for lang in country['langs']:
+            print(build(lang, country['code']))
